@@ -9,7 +9,7 @@
   const link = location.origin + location.pathname + '?openExternalBrowser=1';
 
   $('share').onclick = async () => {
-    try { if (navigator.share) return await navigator.share({ title: '疊到月亮上', text: '跟寶寶一起疊到月亮上', url: link }); } catch (e) { if (e.name === 'AbortError') return; }
+    try { if (navigator.share) return await navigator.share({ title: '疊到月亮上', text: '跟' + babyName() + '一起疊到月亮上', url: link }); } catch (e) { if (e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(link); fail('網址複製好了，貼給家人就可以玩'); } catch (e) { fail(link); }
   };
 

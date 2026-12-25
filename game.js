@@ -10,7 +10,7 @@ const BASE = .13, GRAV = 17;
 
 /* ---------- renderer and camera ---------- */
 let renderer, scene, cam, lift, spare;
-const view = { x: 0, y: 4, h: 10, asp: .5, bump: 0, bv: 0 }, goal = { x: 0, y: 4, h: 10, k: 3 };
+const view = { x: 0, y: 4, h: 10, asp: .5, bump: 0, bv: 0, turn: 0 }, goal = { x: 0, y: 4, h: 10, k: 3 };
 function setup() {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputEncoding = THREE.sRGBEncoding; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -24,7 +24,7 @@ function size() { const w = canvas.clientWidth || innerWidth, h = canvas.clientH
 const wide = () => view.asp > 1.05;
 /* baby mode sits closer, so faces are as large as the phone allows */
 const playH = () => G.mode === 'baby' ? clamp(3.35 / view.asp, 6.9, 8.4) : clamp(3.8 / view.asp, 7.3, 9.2);
-function aim() { const h = view.h * (1 - view.bump * .5), d = h / 2 / Math.tan(cam.fov * Math.PI / 360); cam.position.set(view.x, view.y + h * .06, d); cam.lookAt(view.x, view.y, 0); }
+function aim() { const h = view.h * (1 - view.bump * .5), d = h / 2 / Math.tan(cam.fov * Math.PI / 360); cam.position.set(view.x + Math.sin(view.turn) * d, view.y + h * .06, Math.cos(view.turn) * d); cam.lookAt(view.x, view.y, 0); }
 
 /* ---------- sparkles ---------- */
 const FX = {
@@ -58,7 +58,7 @@ const FX = {
 /* ---------- the family ---------- */
 const Fam = {
   people: [
-    { id: 'p1', name: '寶寶', kind: 'baby', suit: 'chick' }, { id: 'p2', name: '媽媽', kind: 'mom', suit: 'bunny' }, { id: 'p3', name: '爸爸', kind: 'dad', suit: 'bear' },
+    { id: 'p1', name: '森森', kind: 'baby', suit: 'chick' }, { id: 'p2', name: '媽媽', kind: 'mom', suit: 'bunny' }, { id: 'p3', name: '爸爸', kind: 'dad', suit: 'bear' },
     { id: 'p4', name: '阿嬤', kind: 'gma', suit: 'sheep' }, { id: 'p5', name: '阿公', kind: 'gpa', suit: 'elephant' },
     { id: 'p6', name: '阿姨', kind: 'aunt', suit: 'frog' }, { id: 'p7', name: '舅舅', kind: 'uncle', suit: 'dino' }
   ],
@@ -94,14 +94,28 @@ function goHome() {
   const ps = Fam.people.slice().reverse(), extra = shuffled(Fam.photos).slice(0, 2);
   ps.forEach((p, i) => { const d = newDoll(p); G.tower.push(d); if (extra.length && i % 2 === 1 && i < ps.length - 1) { const b = newBlock(extra.pop()); b.off = rnd(-.06, .06); G.tower.push(b); } });
   G.tower[G.tower.length - 1].toy.pose = 'up'; const y = layout(0);
-  World.place(y + 1.9); World.setMoon(.02, y + 1.12, -1, 1.16); World.moonSleep(false); G.homeTop = y; G.pan = 0;
+  World.place(y + 1.9); World.setMoon(.02, y + 1.12, -1, 1.16); World.moonSleep(false); G.homeTop = y; G.pan = 0; Object.assign(look, { id: null, on: false, v: 0, turn: 0 }); view.turn = 0;
   Snd.night = .25; Snd.volume(.5); homeCam(0); Object.assign(view, { x: goal.x, y: goal.y, h: goal.h }); G.next = 2.4;
 }
-function homeCam() {
-  const T = G.homeTop, C = 26, x = G.pan % C, k = x < 5 ? 0 : x < 13 ? smooth(5, 13, x) : x < 17 ? 1 : 1 - smooth(17, 25, x);
-  if (wide()) { goal.h = 7.4; goal.x = -goal.h * view.asp * .2; goal.y = lerp(T - .95, 3.2, k); }
-  else { const f = clamp($('home').firstElementChild.getBoundingClientRect().bottom / innerHeight, .08, .3) + .02; /* the moon rises just under the title */
-    goal.h = clamp(5.35 / view.asp, 9, 12); goal.x = 0; goal.y = lerp(T + 2.28 - goal.h * (.5 - f), goal.h * .5 - goal.h * .245 + .2, k); }
+/* The camera strolls up and down the family by itself. A finger on the front page takes over: it looks up and down and
+   a little to the sides, glides on when let go, and after a few quiet seconds the stroll goes on from there. */
+const look = { id: null, on: false, px: 0, py: 0, t: 0, y: 0, v: 0, turn: 0, rest: 0 };
+function homeView() {
+  const T = G.homeTop; if (wide()) return { h: 7.4, x: -7.4 * view.asp * .2, hi: T - .95, lo: 3.2 };
+  const f = clamp($('home').firstElementChild.getBoundingClientRect().bottom / innerHeight, .08, .3) + .02, h = clamp(5.35 / view.asp, 9, 12); /* the moon rises just under the title */
+  return { h, x: 0, hi: T + 2.28 - h * (.5 - f), lo: h * .5 - h * .245 + .2 };
+}
+const stroll = x => x < 5 ? 0 : x < 13 ? smooth(5, 13, x) : x < 17 ? 1 : 1 - smooth(17, 25, x);
+function homeCam(dt) {
+  const R = homeView(), ease = r => 1 - Math.exp(-dt * r); goal.h = R.h; goal.x = R.x; goal.k = 5;
+  if (look.on && look.id === null) {
+    look.y += look.v * dt; look.v *= Math.exp(-dt * 2.6); const y = clamp(look.y, R.lo, R.hi); if (y !== look.y) { look.v = 0; look.y += (y - look.y) * ease(9); }
+    if (Math.abs(look.v) < .2 && (look.rest -= dt) < 0) { /* pick the stroll up where the finger left it */
+      const k = clamp((R.hi - look.y) / (R.hi - R.lo), 0, 1); let a = k < .5 ? 5 : 17, b = a + 8; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (stroll(m) > k === k < .5) b = m; else a = m; } G.pan = a; look.on = false;
+    }
+  }
+  if (look.on) { goal.y = look.y; goal.k = look.id === null ? 10 : 24; } else { G.pan += dt; goal.y = lerp(R.hi, R.lo, stroll(G.pan % 26)); look.turn *= Math.exp(-dt * 1.1); }
+  view.turn += (look.turn - view.turn) * ease(14);
 }
 
 /* ---------- baby mode ----------
@@ -219,7 +233,7 @@ function update(dt) {
   for (const p of G.tower) { if (p.wait > 0) { p.wait -= dt; if (p.wait <= 0) p.hit(p.kick); } p.update(dt, t); }
   if (G.st !== 'flop' && G.st !== 'sleep') layout(t); if (c) c.update(dt, t);
   switch (G.st) {
-    case 'home': G.pan += dt; homeCam(); goal.k = 5; if ((G.next -= dt) < 0) { G.next = rnd(1.6, 3.4); const v = G.tower.filter(p => p.doll && Math.abs(p.g.position.y + 1 - view.y) < view.h * .42); if (v.length) { const p = pick(v); p.toy.act(p.toy.busy ? pick(['giggle', 'giggle', 'spin']) : pick(['peek', 'giggle', 'spin'])); p.hit(1.6); } if (Math.random() < .3) World.moonV += 2.4; } break;
+    case 'home': homeCam(dt); if ((G.next -= dt) < 0) { G.next = rnd(1.6, 3.4); const v = G.tower.filter(p => p.doll && Math.abs(p.g.position.y + 1 - view.y) < view.h * .42); if (v.length) { const p = pick(v); p.toy.act(p.toy.busy ? pick(['giggle', 'giggle', 'spin']) : pick(['peek', 'giggle', 'spin'])); p.hit(1.6); } if (Math.random() < .3) World.moonV += 2.4; } break;
     case 'intro': if (s > (isBaby() ? (G.round ? .45 : .9) : .8)) nextPiece(); break;
     case 'arrive': {
       const d = isBaby() ? .8 : .55, k = clamp(s / d, 0, 1), e = 1 + 2.1 * Math.pow(k - 1, 3) + 1.1 * Math.pow(k - 1, 2);
@@ -240,7 +254,7 @@ function update(dt) {
     case 'flop': flopStep(dt, s); break;
     case 'sleep': sleepStep(dt, s); break;
   }
-  if (G.bodies.length) bodies(dt);
+  if (G.bodies.length) bodies(dt); if (G.mode !== 'home' && view.turn) view.turn = Math.abs(view.turn) < .002 ? 0 : view.turn * Math.exp(-dt * 7);
   if (G.st === 'ready') { goal.h = Math.max(playH(), G.topY + 3.1); goal.y = goal.h * .5 - 1.5; goal.k = 3; }
   else if (G.mode !== 'home' && !['moon', 'flop', 'sleep', 'fallen', 'tumble', 'wipe', 'drift'].includes(G.st)) { goal.h = playH(); goal.y = Math.max(goal.h * .5 - 1.5, G.topY + Math.max(5.05, goal.h - 3.3) - goal.h * .5); }
   const k = 1 - Math.exp(-dt * goal.k); view.x += (goal.x - view.x) * k; view.y += (goal.y - view.y) * k; view.h += (goal.h - view.h) * k; view.bv += (-view.bump * 190 - view.bv * 15) * dt; view.bump += view.bv * dt;
@@ -321,6 +335,15 @@ function touch(ev) {
 /* a whole palm lands as several touches at once: answer the first, ignore the rest */
 let lastTouch = 0;
 canvas.addEventListener('pointerdown', e => { e.preventDefault(); if (document.body.dataset.ui === 'sheet' || e.timeStamp - lastTouch < 70) return; lastTouch = e.timeStamp; touch(e); });
+/* the front page follows a finger that slides; a plain tap leaves the stroll alone */
+canvas.addEventListener('pointerdown', e => { if (G.mode !== 'home' || look.id !== null) return; Object.assign(look, { id: e.pointerId, px: e.clientX, py: e.clientY, t: e.timeStamp, v: 0 }); if (look.on) look.y = view.y; try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* already lifted */ } });
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerId !== look.id || G.mode !== 'home') return; const dx = e.clientX - look.px, dy = (e.clientY - look.py) * view.h / innerHeight, dt = Math.max(.004, (e.timeStamp - look.t) / 1000);
+  if (!look.on) { if (Math.hypot(dx, e.clientY - look.py) < 9) return; look.on = true; look.y = view.y; look.turn = view.turn; }
+  else { const R = homeView(), y = look.y + dy; look.y += y > R.hi || y < R.lo ? dy * .3 : dy; look.v = lerp(look.v, dy / dt, .4); look.turn = clamp(look.turn - dx * .0021, -.4, .4); }
+  look.px = e.clientX; look.py = e.clientY; look.t = e.timeStamp;
+});
+for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { if (e.pointerId !== look.id) return; look.id = null; look.rest = 4; look.v = e.timeStamp - look.t > 90 ? 0 : clamp(look.v, -26, 26); });
 for (const n of ['touchstart', 'touchmove', 'gesturestart', 'dblclick', 'contextmenu']) canvas.addEventListener(n, e => e.preventDefault(), { passive: false });
 
 /* ---------- pictures of the 3D world: avatars and the poster ---------- */
@@ -337,7 +360,7 @@ function poster() {
   on.forEach(([p]) => { p.g.visible = false; }); World.bedG.visible = lift.g.visible = spare.g.visible = FX.pts.visible = false;
   const ps = Fam.people.slice().reverse(), pics = shuffled(Fam.photos).slice(0, Math.max(0, 9 - ps.length)), mine = []; ps.forEach((p, i) => { mine.push(newDoll(p)); const k = Math.ceil(pics.length / Math.max(1, ps.length - 1 - i)); if (i < ps.length - 1) for (let j = 0; j < k; j++) mine.push(newBlock(pics.pop())); });
   let y = BASE; mine.forEach((p, i) => { const last = i === mine.length - 1; if (p.doll) { p.toy.busy = !last; p.toy.pose = last ? 'up' : 'hold'; p.toy.mood = p.toy.set.photo ? 'open' : i % 2 ? 'open' : 'happy'; p.toy.ears.forEach(e => { e.x = last ? 0 : 1; }); } for (let n = 0; n < 24; n++) p.update(.04, 1); p.g.position.set(i ? Math.sin(i * 2.3) * .05 : 0, y, 0); p.g.rotation.set(0, p.yaw, 0); y += p.h; });
-  World.place(y + 2.3); World.setMoon(0, y + 1.12, -1.1, 1.3); World.moonSleep(false); view.asp = W / H; view.h = (y + 2.5) / .8; view.y = view.h * .5 - view.h * .075; view.x = 0; view.light = .3; view.bump = 0; World.update(.001, 3, view);
+  World.place(y + 2.3); World.setMoon(0, y + 1.12, -1.1, 1.3); World.moonSleep(false); view.asp = W / H; view.h = (y + 2.5) / .8; view.y = view.h * .5 - view.h * .075; view.x = 0; view.light = .3; view.bump = view.turn = 0; World.update(.001, 3, view);
   Object.assign(World.sun.shadow.camera, { top: 16, bottom: -16, far: 60 }); World.sun.shadow.camera.updateProjectionMatrix(); World.sun.position.set(-6, view.y + 18, 18); cam.aspect = W / H; cam.updateProjectionMatrix(); aim(); const shot = shoot(scene, cam, W, H), c = mk(W, H), g = c.getContext('2d'); g.drawImage(shot, 0, 0);
   const F = 'GoRound,"PingFang TC","Noto Sans TC",sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.font = '900 118px ' + F; g.lineWidth = 30; g.strokeStyle = '#4b2d4d'; const word = [...'疊到月亮上'], put = f => word.forEach((ch, i) => { g.save(); g.translate(W / 2 + (i - 2) * 121, 162 + [5, -4, 5, -6, 2][i]); g.rotate([-6, 4, -3, 5, -4][i] * Math.PI / 180); f(ch, i); g.restore(); }); put(ch => g.strokeText(ch, 0, 40)); put((ch, i) => { g.fillStyle = i === 2 || i === 3 ? '#ffe07a' : '#fff4e0'; g.fillText(ch, 0, 40); });
   const d = new Date(), names = Fam.people.map(p => p.name).join('、'); let fs = 38; g.font = '800 38px ' + F; g.lineWidth = 12; g.strokeStyle = 'rgba(58,98,48,.75)'; const foot = names + '　' + d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate(); while (g.measureText(foot).width > W - 90 && fs > 20) g.font = '800 ' + (fs -= 2) + 'px ' + F; g.strokeText(foot, W / 2, H - 52); g.fillStyle = '#fffaf0'; g.fillText(foot, W / 2, H - 52);

@@ -13,7 +13,7 @@ const fromURL = u => new Promise((ok, no) => { const i = new Image(); i.onload =
 let saveT = 0;
 function save() {
   clearTimeout(saveT); saveT = setTimeout(async () => {
-    const ok = await Store.set('family', { v: 2, people: Fam.people.map(p => ({ id: p.id, name: p.name, kind: p.kind, suit: p.suit, src: p.src, crop: p.crop, url: p.url, stamp: p.stamp })), photos: Fam.photos.map(p => ({ id: p.id, url: p.url })), best: Fam.best });
+    const ok = await Store.set('family', { v: 3, people: Fam.people.map(p => ({ id: p.id, name: p.name, kind: p.kind, suit: p.suit, src: p.src, crop: p.crop, url: p.url, stamp: p.stamp })), photos: Fam.photos.map(p => ({ id: p.id, url: p.url })), best: Fam.best });
     $('nosave').hidden = ok;
   }, 200);
 }
@@ -25,6 +25,7 @@ async function load() {
   for (const q of OURS) if (!d.people.some(p => p.id === q.id)) { const same = d.people.find(p => !isOurs(p) && p.name === q.name); if (same) Object.assign(same, { id: q.id, kind: q.kind }); }   /* an aunt added by hand is the aunt */
   const all = d.people.filter(p => isOurs(p) || p.url); OURS.forEach((q, i) => { if (!all.some(p => p.id === q.id)) all.splice(i, 0, q); });
   if ((d.v || 1) < 2) for (const p of all) p.name = { 爺爺: '阿公', 奶奶: '阿嬤' }[p.name] || p.name;   /* what this family calls them; names typed later are left alone */
+  if ((d.v || 1) < 3) for (const p of all) if (p.id === 'p1' && /^小?寶寶$/.test(p.name)) p.name = OURS[0].name;
   Fam.people = all.map(p => Object.assign(p, { suit: SUITS[p.suit] ? p.suit : 'bear' })); Fam.photos = []; for (const q of d.photos || []) try { q.art = await fromURL(q.url); Fam.photos.push(q); } catch (e) { /* skip a damaged picture */ }
   Fam.best = Object.fromEntries(Object.entries(d.best || {}).filter(([id]) => Fam.people.some(p => p.id === id)));
 }
@@ -32,7 +33,8 @@ async function load() {
 /* ---------- which screen ---------- */
 /* the screen stays on while someone plays; phones forget this whenever the page is left */
 function stayLit() { if (navigator.wakeLock && ['play', 'end'].includes(document.body.dataset.ui)) navigator.wakeLock.request('screen').then(w => { ui.wake = w; }).catch(() => { }); }
-function ui(n) { document.body.dataset.ui = n; if (n === 'play') { document.body.classList.toggle('adult', G.mode === 'adult'); $('toast').textContent = ''; G.dizzy = G.shown = G.shower = 0; unask(); $('quit').setAttribute('aria-label', isBaby() ? '按住回首頁' : '回首頁'); stayLit(); } else if (n !== 'end' && ui.wake) { ui.wake.release().catch(() => { }); ui.wake = null; } }
+const babyName = () => (Fam.people.find(p => p.kind === 'baby') || OURS[0]).name;
+function ui(n) { document.body.dataset.ui = n; $('playName').textContent = babyName() + '玩'; if (n === 'play') { document.body.classList.toggle('adult', G.mode === 'adult'); $('toast').textContent = ''; G.dizzy = G.shown = G.shower = 0; unask(); $('quit').setAttribute('aria-label', isBaby() ? '按住回首頁' : '回首頁'); stayLit(); } else if (n !== 'end' && ui.wake) { ui.wake.release().catch(() => { }); ui.wake = null; } }
 function pillIn(el, s) { el.textContent = ''; if (s) { const e = document.createElement('span'); e.textContent = s; el.append(e); } }
 let toastT = 0; function toast(s, ms = 900) { pillIn($('toast'), s); clearTimeout(toastT); toastT = setTimeout(() => pillIn($('toast'), ''), ms); }
 const BAL = '<svg viewBox="0 0 22 28" fill="currentColor" aria-hidden="true"><path d="M11 1c5 0 9 4 9 9.300 0 5-4 9.700-7.600 10.700l1.300 2.400H8.300L9.600 21C6 20 2 15.300 2 10.300 2 5 6 1 11 1z"/></svg>';
@@ -68,7 +70,7 @@ function drawPeople() {
   Fam.people.forEach((p, i) => {
     const s = SUITS[p.suit], li = el('li'); li.style.setProperty('--c', s.card);
     const av = el('button', 'ava'); av.setAttribute('aria-label', p.name + (p.src ? '，調整照片' : '')); av.append(avaImg(p)); av.onclick = () => { Snd.boot(); if (p.src) adjust(p); else { speak(p); } };
-    const box = el('div'), nm = el('input'); nm.type = 'text'; nm.value = p.name; nm.maxLength = 6; nm.id = 'name-' + p.id; nm.setAttribute('aria-label', '稱呼'); nm.onchange = () => { p.name = nm.value.trim() || '家人'; nm.value = p.name; const k = kindOf(p.name); if (k !== p.kind) { p.kind = k; drawPeople(); } save(); };
+    const box = el('div'), nm = el('input'); nm.type = 'text'; nm.value = p.name; nm.maxLength = 6; nm.id = 'name-' + p.id; nm.setAttribute('aria-label', '稱呼'); nm.onchange = () => { p.name = nm.value.trim() || '家人'; nm.value = p.name; const k = isOurs(p) ? p.kind : kindOf(p.name); if (k !== p.kind) { p.kind = k; drawPeople(); } save(); };
     const c = el('div', 'chips'); c.append(filePick(p.src ? '換照片' : '放照片', p.src ? 'chip' : 'chip main', 'file-' + p.id, f => onePhoto(p, f)));
     const dress = el('button', 'chip', s.name + '裝'); dress.setAttribute('aria-label', '換動物裝，現在是' + s.name); dress.onclick = () => { p.suit = SUIT_IDS[(SUIT_IDS.indexOf(p.suit) + 1) % SUIT_IDS.length]; Snd.boot(); speak(p); save(); drawPeople(); }; c.append(dress);
     if (i) { const up = el('button', 'chip', '往上'); up.onclick = () => { Fam.people.splice(i, 1); Fam.people.splice(i - 1, 0, p); save(); drawPeople(); }; c.append(up); }
