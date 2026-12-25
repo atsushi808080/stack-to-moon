@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>疊到月亮上</title>
+<meta name="description" content="給一、兩歲寶寶和家人一起玩的手機網頁遊戲：躲貓貓、把穿動物裝的家人疊高、推倒，最後疊到月亮、全家睡著。可以把家人的臉畫成遊戲裡的布偶。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="疊到月亮上">
+<meta property="og:description" content="跟寶寶一起玩：躲貓貓、疊高高、推倒、去月亮睡覺。家人的臉也可以變成遊戲裡的布偶。">
+<meta property="og:url" content="https://atsushi808080.github.io/stack-to-moon/">
+<meta property="og:image" content="https://atsushi808080.github.io/stack-to-moon/icons/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2f2d78">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="疊到月亮上">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="stylesheet" href="font.css" media="print" onload="this.media='all'">
+<style>
+:root{color-scheme:light;--cream:#fff4e0;--paper:#fffaf0;--plum:#4b2d4d;--soft:#7a5b78;--sun:#ffc93c;--sunD:#dd9417;--coral:#ff7b66;--coralD:#d4513e;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:linear-gradient(#2f2d78,#6150b2 30%,#c683cd 52%,#f4abc4 68%,#8db8f4 88%);color:var(--plum);font:500 17px/1.5 GoRound,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button,input,select,label{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+:focus-visible{outline:4px solid #58b9e6;outline-offset:3px}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity .5s}
+body.on #c{opacity:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:8px 22px;border-radius:999px;background:var(--cream);color:var(--plum);font-weight:800;font-size:18px;line-height:1.2;box-shadow:0 5px 0 #d9b98e,0 12px 26px rgba(50,20,60,.28);transition:transform .08s,box-shadow .08s;position:relative;text-align:center}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #d9b98e,0 5px 12px rgba(50,20,60,.28)}
+.go{min-height:74px;padding:8px 34px;font-size:27px;font-weight:900;background:var(--sun);box-shadow:0 7px 0 var(--sunD),0 18px 34px rgba(50,20,60,.34)}
+.go:active{box-shadow:0 2px 0 var(--sunD),0 8px 16px rgba(50,20,60,.34)}
+.btn svg{width:1.25em;height:1.25em;flex:none}
+.hold::after{content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(75,45,77,.2);clip-path:inset(0 calc(100% - var(--p,0)*100%) 0 0)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-ui="boot">
+<canvas id="c" aria-label="疊到月亮上的遊戲畫面"></canvas>
+
+<style>
+#home{position:fixed;inset:0;display:none;flex-direction:column;justify-content:space-between;align-items:center;pointer-events:none;padding:calc(var(--t) + clamp(14px,4.2vh,44px)) calc(18px + var(--r)) calc(var(--b) + clamp(16px,3vh,30px)) calc(18px + var(--l))}
+[data-ui=home] #home,[data-ui=boot] #home{display:flex}
+#home>*{pointer-events:auto}
+h1{margin:0;display:flex;font-size:clamp(50px,min(16.4vw,11vh),104px);font-weight:900;line-height:1;pointer-events:none!important}
+h1 span{position:relative;color:var(--cream);transform:translateY(var(--y)) rotate(var(--a));margin-inline:-.015em;animation:in .7s cubic-bezier(.3,1.6,.5,1) backwards;animation-delay:var(--d)}
+h1 span::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;-webkit-text-stroke:.2em var(--plum);text-shadow:0 .07em 0 #2c1838}
+h1 span:nth-child(3){color:#ffe07a}h1 span:nth-child(4){color:#ffe07a}
+@keyframes in{from{transform:translateY(-1.2em) rotate(-20deg);opacity:0}}
+#home nav{width:100%;max-width:430px;display:grid;gap:15px}
+#home nav .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#home nav .two .btn{padding-inline:10px;font-size:17px}
+[data-ui=boot] #home nav{visibility:hidden}
+#wait{position:fixed;left:0;right:0;bottom:calc(var(--b) + 12vh);text-align:center;color:var(--cream);font-weight:800;display:none}
+[data-ui=boot] #wait{display:block}
+@media (max-height:640px){#home nav{gap:11px}#home .go{min-height:62px;font-size:24px}#home .two .btn{min-height:50px}}
+@media (min-aspect-ratio:105/100){#home{align-items:flex-start;justify-content:center;gap:clamp(18px,5vh,44px);padding-left:calc(6vw + var(--l))}#home h1{font-size:clamp(44px,min(8.2vw,19vh),118px)}#home nav{max-width:min(40vw,430px);min-width:290px}}
+</style>
+<main id="home">
+  <h1 aria-label="疊到月亮上"><span data-t="疊" style="--a:-6deg;--y:.05em;--d:0s">疊</span><span data-t="到" style="--a:4deg;--y:-.03em;--d:.06s">到</span><span data-t="月" style="--a:-3deg;--y:.04em;--d:.12s">月</span><span data-t="亮" style="--a:5deg;--y:-.05em;--d:.18s">亮</span><span data-t="上" style="--a:-4deg;--y:.02em;--d:.24s">上</span></h1>
+  <nav aria-label="開始">
+    <button class="btn go" id="playBaby"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.6c0-1.3 1.4-2.1 2.5-1.4l10.6 6.9c1 .7 1 2.1 0 2.8L9.5 19.8C8.400 20.500 7 19.700 7 18.400z"/></svg>寶寶玩</button>
+    <div class="two">
+      <button class="btn" id="playAdult">大人挑戰</button>
+      <button class="btn" id="openFam">換上家人的臉</button>
+    </div>
+    <button class="quiet" id="install" hidden>加到主畫面，全螢幕玩</button>
+  </nav>
+</main>
+<p id="wait" role="status">正在把大家叫醒</p>
+
+<style>
+#play{position:fixed;inset:0;display:none;pointer-events:none}
+[data-ui=play] #play{display:block}
+#quit{position:absolute;left:calc(12px + var(--l));top:calc(12px + var(--t));width:50px;height:50px;border-radius:50%;background:rgba(255,250,240,.82);pointer-events:auto;display:grid;place-items:center;overflow:hidden;touch-action:none}
+#quit svg{width:26px;height:26px}
+#quit::after{background:rgba(255,123,102,.55);clip-path:inset(calc(100% - var(--p,0)*100%) 0 0 0)}
+body:not(.adult) #quit{opacity:.62}
+#toast span{background:var(--paper);border-radius:999px;padding:7px 22px;font-weight:900;font-size:clamp(20px,5.6vw,28px);line-height:1.35;box-shadow:0 8px 20px rgba(50,20,60,.2);animation:cap .45s cubic-bezier(.3,1.7,.5,1)}
+@keyframes cap{from{transform:scale(.5);opacity:0}}
+#score{position:absolute;left:0;right:0;top:calc(8px + var(--t));display:none;flex-direction:column;align-items:center;gap:2px}
+.adult #score{display:flex}
+#score b{font-size:62px;font-weight:900;line-height:1;color:var(--paper);-webkit-text-stroke:12px var(--plum);paint-order:stroke fill}
+#lives{position:absolute;right:calc(14px + var(--r));top:6px;display:flex;gap:4px;background:rgba(255,250,240,.82);border-radius:999px;padding:9px 12px}#score svg{width:21px;height:27px;display:block;color:var(--coral)}#score svg.off{color:#d9c6cf}
+#toast{position:absolute;left:0;right:0;bottom:calc(7vh + var(--b));margin:0;display:flex;justify-content:center}
+#toast span{background:var(--sun);font-size:22px}
+</style>
+<div id="play">
+  <button id="quit" class="hold" aria-label="按住回首頁"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 3.300a1.600 1.600 0 0 1 2 0l7.400 6.100c1 .8.4 2.400-.9 2.400H19v6.700c0 1.100-.9 2-2 2h-2.600V15.500a2.400 2.400 0 0 0-4.800 0v5H7c-1.100 0-2-.9-2-2v-6.700h-.5c-1.300 0-1.900-1.600-.9-2.400z"/></svg></button>
+  <div id="score"><b id="floors">0</b><div id="lives" aria-label="剩下的機會"></div></div>
+  <p id="toast" aria-live="polite"></p>
+</div>
+
+<style>
+.panel{position:fixed;left:0;right:0;bottom:0;display:none;flex-direction:column;align-items:center;gap:14px;padding:22px calc(18px + var(--r)) calc(22px + var(--b)) calc(18px + var(--l));text-align:center}
+#end{color:var(--cream);background:linear-gradient(rgba(58,44,126,0),rgba(58,44,126,.8) 30%,rgba(34,31,92,.96))}
+[data-ui=end] #end{display:flex;animation:up 1.2s ease-out}
+@keyframes up{from{opacity:0;transform:translateY(30px)}}
+#end h2{margin:26px 0 0;font-size:46px;font-weight:900;line-height:1.1}
+#end p{margin:0;font-size:17px;max-width:21em}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:430px}
+.pair .btn{padding-inline:10px;font-size:17px;touch-action:none}
+@media (max-height:640px){.panel{gap:11px;padding-top:14px;padding-bottom:calc(14px + var(--b))}#end h2{font-size:38px;margin-top:18px}#end p{display:none}}
+#dim{position:fixed;inset:0;background:#0d0b2c;opacity:0;pointer-events:none;transition:opacity 25s linear 8s}
+[data-ui=end] #dim{opacity:.45}
+#result{background:var(--paper);border-radius:32px 32px 0 0;box-shadow:0 -14px 40px rgba(50,20,60,.3);max-width:560px;margin-inline:auto;max-height:88%;overflow-y:auto;justify-content:flex-start}
+[data-ui=result] #result{display:flex;animation:up .4s cubic-bezier(.3,1.4,.5,1)}
+#result h2{margin:0;font-size:42px;font-weight:900;line-height:1.1}
+#result p{margin:0;font-weight:700}
+#who{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#who button{width:clamp(54px,15.6vw,80px);font-weight:800;font-size:15px;line-height:1.3}
+#who img{display:block;width:100%;aspect-ratio:1;margin:0 auto 4px;border-radius:32%;border:4px solid transparent}
+#who button[aria-pressed=true] img{border-color:var(--coral)}
+#rank{list-style:none;margin:0;padding:0;width:100%;max-width:400px;display:grid;gap:6px}
+#rank li{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:12px;font-weight:800;text-align:left}
+#rank img{width:44px;height:44px;border-radius:15px;display:block}
+#rank b{font-weight:900;font-size:20px}
+</style>
+<div id="dim"></div>
+<section id="end" class="panel" aria-label="晚安">
+  <h2>晚安</h2><p>大家都睡著了，今天玩到這裡剛剛好。</p>
+  <button class="btn" id="seePoster">看我們的全家福</button>
+  <div class="pair"><button class="btn hold" id="again">按住再玩一次</button><button class="btn hold" id="endHome">按住回首頁</button></div>
+</section>
+<section id="result" class="panel" aria-label="這次的成績">
+  <h2 id="got"></h2><p id="ask">這次是誰玩的？點一下記到排行榜</p>
+  <div id="who"></div><ol id="rank"></ol>
+  <div class="pair"><button class="btn" id="retry" style="background:var(--sun);box-shadow:0 5px 0 var(--sunD)">再挑戰</button><button class="btn" id="resHome">回首頁</button></div>
+</section>
+
+<style>
+#fam{position:fixed;inset:0;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--cream)}
+[data-ui=sheet] #fam{display:block}
+#fam header{position:sticky;top:0;z-index:2;background:var(--cream);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(12px + var(--t)) calc(18px + var(--r)) 12px calc(18px + var(--l))}
+#fam h2{margin:0;font-size:32px;font-weight:900;line-height:1.1}
+#fam h3{margin:0;font-size:22px;font-weight:900;line-height:1.25}
+#fam .in{max-width:900px;margin:auto;padding:4px calc(18px + var(--r)) calc(40px + var(--b)) calc(18px + var(--l));display:grid;gap:16px}
+#fam p{margin:0}
+#fam .btn{box-shadow:0 4px 0 #e2c497;background:#fff}#fam .big{background:var(--coral)}
+.big{background:var(--coral);color:#3b1422;min-height:66px;font-size:20px;border-radius:26px;box-shadow:0 5px 0 var(--coralD)!important}
+label.btn{cursor:pointer}label input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+label:focus-within{outline:4px solid #58b9e6;outline-offset:3px}
+#people{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+#people li{background:var(--c);border-radius:28px;padding:12px;display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:center}
+.ava{width:104px;height:104px;border-radius:24px;overflow:hidden;display:block;background:var(--c)}
+.ava img{width:100%;height:100%;display:block;object-fit:cover}
+#people input[type=text]{width:100%;border:0;border-bottom:3px solid rgba(75,45,77,.2);background:none;font-size:21px;font-weight:900;padding:2px 2px 3px;border-radius:0;-webkit-user-select:text;user-select:text}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.chip{position:relative;min-height:44px;padding:4px 14px;border-radius:15px;background:var(--paper);font-weight:800;font-size:15px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.chip.main{background:var(--plum);color:var(--paper)}
+.rowb{display:flex;flex-wrap:wrap;gap:10px}
+#pics{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
+#pics>*{position:relative;aspect-ratio:1.24;border-radius:20px;overflow:hidden}
+#pics div{background:var(--k);padding:7px}#pics img{width:100%;height:100%;object-fit:cover;border-radius:14px;display:block}
+#pics button{position:absolute;right:0;top:0;width:44px;height:44px;display:grid;place-items:center}
+#pics button i{width:28px;height:28px;border-radius:50%;background:var(--plum);color:#fff;display:grid;place-items:center;font:800 18px/1 sans-serif}
+#pics label{background:#fff;border:3px dashed #d9b98e;display:grid;place-items:center;font-weight:800;text-align:center;font-size:15px;cursor:pointer}
+#how{display:grid;grid-template-columns:1fr 14px 1fr 14px 1fr;gap:6px;align-items:center;max-width:560px}
+#how figure{margin:0;text-align:center;align-self:start}#how img{width:100%;aspect-ratio:1;display:block;border-radius:22px}
+#how figcaption{font-weight:800;font-size:15px;line-height:1.3;margin-top:7px}
+#how i{height:22px;background:var(--coral);clip-path:polygon(0 0,100% 50%,0 100%);margin-bottom:44px}
+.note{background:#e2f2d3;border-radius:22px;padding:14px 18px;font-size:16px}
+.pop{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:rgba(48,22,58,.62);padding:16px}
+.pop>div{background:var(--paper);border-radius:32px;padding:22px 20px;width:min(100%,430px);max-height:100%;overflow-y:auto;display:grid;gap:14px;justify-items:center;text-align:center}
+.pop h3{font-size:23px;font-weight:900;margin:0;line-height:1.3}.pop p{margin:0}
+#faces{display:grid;gap:10px;width:100%}
+#faces label{display:grid;grid-template-columns:72px 1fr;gap:14px;align-items:center}
+#faces img{width:72px;height:72px;border-radius:50%;object-fit:cover}
+select{width:100%;min-height:48px;border-radius:16px;border:3px solid #ead0ab;background:#fff;padding:4px 12px;font-weight:800;font-size:17px}
+#cut{width:min(270px,64vw);height:min(270px,64vw);border-radius:50%;touch-action:none;cursor:grab;border:10px solid var(--sun)}
+input[type=range]{width:100%;accent-color:var(--coral);height:34px}
+#shot{width:auto;max-width:100%;max-height:min(62vh,620px);border-radius:20px;display:block;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+#busy>div{display:block;font-weight:900;font-size:20px}
+</style>
+<section id="fam" aria-label="放進我們家的照片">
+  <header><h2>我們家</h2><button class="btn" id="famDone" style="background:var(--sun);box-shadow:0 4px 0 var(--sunD)">好了，去玩</button></header>
+  <div class="in">
+    <div id="how"><figure><img id="how1" alt=""><figcaption>選一張全家福</figcaption></figure><i></i><figure><img id="how2" alt=""><figcaption>自動圈出每張臉</figcaption></figure><i></i><figure><img id="how3" alt=""><figcaption>你選是誰，就變成布偶</figcaption></figure></div>
+    <label class="btn big">選一張全家福<input type="file" accept="image/*" id="group"></label>
+    <p class="note">只會找臉的位置，不會辨認是誰。照片都在這台手機裡處理，不會上傳。</p>
+    <p class="note" id="first" hidden>想放到主畫面玩，先加好再從那裡放照片，這裡的照片不會跟過去。<button id="firstHow">怎麼加</button></p>
+    <h3>疊的順序，最上面的人會站上月亮</h3>
+    <ul id="people"></ul>
+    <div class="rowb"><button class="btn" id="addP">加一位家人</button><button class="btn" id="mix">全家隨機換裝</button></div>
+    <h3>生活照變成圖畫積木</h3><p style="margin-top:-10px">整張照片會畫在積木上，不用選人。</p>
+    <div id="pics"></div>
+    <p id="nosave" hidden>這個瀏覽器不讓網頁記住照片，關掉後要重新放一次。</p>
+    <div class="rowb" style="align-items:center"><button class="btn" id="famPoster">看我們的全家福</button><button class="btn" id="share">傳給家人</button></div>
+  </div>
+</section>
+<div class="pop" id="assign" hidden><div><h3 id="asT"></h3><p>選一下每張臉是誰</p><div id="faces"></div><button class="btn go" id="asOk" style="min-height:60px;font-size:21px">放進遊戲</button><button class="chip" id="asNo">先不要</button></div></div>
+<div class="pop" id="adjust" hidden><div><h3 id="adT">把臉放進圓圈裡</h3><canvas id="cut" width="420" height="420"></canvas><p>拖一下移動位置，從眉毛到下巴剛好填滿</p><input type="range" id="zoom" min="0" max="100" aria-label="放大縮小"><button class="btn go" id="adOk" style="min-height:60px;font-size:21px">好了</button></div></div>
+<div class="pop" id="photo" hidden><div><img id="shot" alt="全家疊到月亮上的合照"><p id="shotTip">長按圖片可以存起來，也可以直接截圖</p><button class="btn" id="shotSave" hidden style="background:var(--sun);box-shadow:0 4px 0 var(--sunD)">存成圖片</button><button class="chip" id="shotNo">關閉</button></div></div>
+<div class="pop" id="busy" hidden role="status"><div id="busyT"></div></div>
+
+<style>
+.quiet{justify-self:center;min-height:44px;padding:4px 18px;border-radius:999px;background:rgba(75,45,77,.66);color:var(--cream);font-weight:800;font-size:16px}
+#home nav .quiet{margin-top:-1px}
+@media (max-height:640px){#home nav .quiet{min-height:40px;font-size:15px}}
+#add ol{margin:0;padding:0;list-style:none;counter-reset:n;display:grid;gap:14px;text-align:left;width:100%}
+#add li{counter-increment:n;display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start;font-weight:700;line-height:1.45}
+#add li::before{content:counter(n);width:34px;height:34px;border-radius:50%;background:var(--sun);display:grid;place-items:center;font-weight:900}
+#add li span{padding-top:4px}
+#add li svg{width:1.3em;height:1.3em;vertical-align:-.28em;margin:0 .12em}
+[data-os=ios] .an,[data-os=other] .ip{display:none!important}
+#first{background:#dcecf8}
+#first button{font-weight:800;text-decoration:underline;text-underline-offset:.3em;min-height:32px}
+</style>
+<div class="pop" id="add" hidden><div>
+  <h3>加到主畫面</h3>
+  <p>像 App 一樣全螢幕玩，寶寶比較不會按到網址列，沒有網路也能玩。</p>
+  <ol>
+    <li class="ip"><span>點瀏覽器的分享<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 6.500 12 3l4 3.500M7 10H5.500v10.500h13V10H17"/></svg>，找不到就先點「⋯」</span></li>
+    <li class="ip"><span>選「加入主畫面」</span></li>
+    <li class="ip"><span>從主畫面打開，再放家人的照片。在瀏覽器裡放的照片不會跟過去</span></li>
+    <li class="an"><span>點瀏覽器右上角的「⋮」</span></li>
+    <li class="an"><span>選「加到主畫面」或「安裝應用程式」</span></li>
+  </ol>
+  <button class="btn go" id="addOk" style="min-height:60px;font-size:21px">知道了</button>
+</div></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="faces.js"></script>
+<script src="sound.js"></script>
+<script src="toys.js"></script>
+<script src="world.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+<script src="web.js"></script>
+</body>
+</html>
