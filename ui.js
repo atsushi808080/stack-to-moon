@@ -11,19 +11,19 @@ const Store = {
 const toURL = (c, q = .9) => c.toDataURL('image/jpeg', q);
 const fromURL = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const c = mk(i.naturalWidth, i.naturalHeight); c.getContext('2d').drawImage(i, 0, 0); ok(c); }; i.onerror = no; i.src = u; });
 let saveT = 0;
-function save() {
+function save(quiet) {
   clearTimeout(saveT); saveT = setTimeout(async () => {
-    const ok = await Store.set('family', { v: 3, people: Fam.people.map(p => ({ id: p.id, name: p.name, kind: p.kind, suit: p.suit, src: p.src, crop: p.crop, url: p.url, stamp: p.stamp })), photos: Fam.photos.map(p => ({ id: p.id, url: p.url })), best: Fam.best });
-    $('nosave').hidden = ok;
+    const ok = await Store.set('family', { v: 3, people: Fam.people.map(p => ({ id: p.id, name: p.name, kind: p.kind, suit: p.suit, src: p.src, crop: p.crop, url: p.url, stamp: p.stamp })), photos: Fam.photos.map(p => ({ id: p.id, url: p.url, slot: p.slot })), best: Fam.best });
+    $('nosave').hidden = ok; if (!quiet && typeof Sync !== 'undefined') Sync.soon();
   }, 200);
 }
 /* The family is always the same seven people. Someone added in an earlier version stays only while there is a photo of them to lose. */
-const OURS = Fam.people.slice(), isOurs = p => OURS.some(q => q.id === p.id);
+const OURS = Fam.people.map(p => Object.assign({}, p)), isOurs = p => OURS.some(q => q.id === p.id);
 async function load() {
   await Store.open(); const d = await Store.get('family'); if (!d || !d.people || !d.people.length) return;
   for (const p of d.people) if (p.url) try { p.art = await fromURL(p.url); } catch (e) { p.url = p.src = null; }
   for (const q of OURS) if (!d.people.some(p => p.id === q.id)) { const same = d.people.find(p => !isOurs(p) && p.name === q.name); if (same) Object.assign(same, { id: q.id, kind: q.kind }); }   /* an aunt added by hand is the aunt */
-  const all = d.people.filter(p => isOurs(p) || p.url); OURS.forEach((q, i) => { if (!all.some(p => p.id === q.id)) all.splice(i, 0, q); });
+  const all = d.people.filter(p => isOurs(p) || p.url); OURS.forEach((q, i) => { if (!all.some(p => p.id === q.id)) all.splice(i, 0, Object.assign({}, q)); });
   if ((d.v || 1) < 2) for (const p of all) p.name = { 爺爺: '阿公', 奶奶: '阿嬤' }[p.name] || p.name;   /* what this family calls them; names typed later are left alone */
   if ((d.v || 1) < 3) for (const p of all) if (p.id === 'p1' && /^小?寶寶$/.test(p.name)) p.name = OURS[0].name;
   Fam.people = all.map(p => Object.assign(p, { suit: SUITS[p.suit] ? p.suit : 'bear' })); Fam.photos = []; for (const q of d.photos || []) try { q.art = await fromURL(q.url); Fam.photos.push(q); } catch (e) { /* skip a damaged picture */ }
@@ -71,7 +71,7 @@ function drawPeople() {
     const s = SUITS[p.suit], li = el('li'); li.style.setProperty('--c', s.card);
     const av = el('button', 'ava'); av.setAttribute('aria-label', p.name + (p.src ? '，調整照片' : '')); av.append(avaImg(p)); av.onclick = () => { Snd.boot(); if (p.src) adjust(p); else { speak(p); } };
     const box = el('div'), nm = el('input'); nm.type = 'text'; nm.value = p.name; nm.maxLength = 6; nm.id = 'name-' + p.id; nm.setAttribute('aria-label', '稱呼'); nm.onchange = () => { p.name = nm.value.trim() || '家人'; nm.value = p.name; const k = isOurs(p) ? p.kind : kindOf(p.name); if (k !== p.kind) { p.kind = k; drawPeople(); } save(); };
-    const c = el('div', 'chips'); c.append(filePick(p.src ? '換照片' : '放照片', p.src ? 'chip' : 'chip main', 'file-' + p.id, f => onePhoto(p, f)));
+    const c = el('div', 'chips'); c.append(filePick(p.url ? '換照片' : '放照片', p.url ? 'chip' : 'chip main', 'file-' + p.id, f => onePhoto(p, f)));
     const dress = el('button', 'chip', s.name + '裝'); dress.setAttribute('aria-label', '換動物裝，現在是' + s.name); dress.onclick = () => { p.suit = SUIT_IDS[(SUIT_IDS.indexOf(p.suit) + 1) % SUIT_IDS.length]; Snd.boot(); speak(p); save(); drawPeople(); }; c.append(dress);
     if (i) { const up = el('button', 'chip', '往上'); up.onclick = () => { Fam.people.splice(i, 1); Fam.people.splice(i - 1, 0, p); save(); drawPeople(); }; c.append(up); }
     if (!isOurs(p)) { const x = el('button', 'chip', '移除'); x.onclick = () => { Fam.people.splice(i, 1); delete Fam.best[p.id]; save(); drawPeople(); }; c.append(x); }
@@ -162,7 +162,7 @@ $('quit').addEventListener('click', () => { if (G.mode === 'adult') goHome(); })
 document.documentElement.classList.toggle('apple', APPLE);
 function full() { const d = document.documentElement; try { if (matchMedia('(pointer: coarse)').matches && d.requestFullscreen && !document.fullscreenElement) d.requestFullscreen({ navigationUI: 'hide' }).catch(() => { }); } catch (e) { /* not offered here */ } }
 
-(async () => {
+const booted = (async () => {
   try { setup(); } catch (e) { $('wait').textContent = '這個瀏覽器顯示不了 3D 畫面，請改用 Chrome 或 Safari'; return; }
   await load(); if (window.TEST) return; goHome(); update(.016); draw(); document.body.classList.add('on'); run(true); setTimeout(() => Snd.warm(), 500);
 })();

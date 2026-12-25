@@ -89,13 +89,15 @@ function layout(t) {
 const topX = () => G.tower.length ? G.tower[G.tower.length - 1].g.position.x : 0;
 
 /* ---------- home ---------- */
-function goHome() {
+function goHome(keep) {
+  const was = keep === true && G.mode === 'home' && { pan: G.pan, look: Object.assign({}, look), view: { x: view.x, y: view.y, h: view.h, turn: view.turn } };
   clear(); G.mode = 'home'; set('home'); ui('home'); G.sway = .05;
   const ps = Fam.people.slice().reverse(), extra = shuffled(Fam.photos).slice(0, 2);
   ps.forEach((p, i) => { const d = newDoll(p); G.tower.push(d); if (extra.length && i % 2 === 1 && i < ps.length - 1) { const b = newBlock(extra.pop()); b.off = rnd(-.06, .06); G.tower.push(b); } });
   G.tower[G.tower.length - 1].toy.pose = 'up'; const y = layout(0);
   World.place(y + 1.9); World.setMoon(.02, y + 1.12, -1, 1.16); World.moonSleep(false); G.homeTop = y; G.pan = 0; Object.assign(look, { id: null, on: false, v: 0, turn: 0 }); view.turn = 0;
   Snd.night = .25; Snd.volume(.5); homeCam(0); Object.assign(view, { x: goal.x, y: goal.y, h: goal.h }); G.next = 2.4;
+  if (was) { G.pan = was.pan; Object.assign(look, was.look); Object.assign(view, was.view); }   /* new faces, same view */
 }
 /* The camera strolls up and down the family by itself. A finger on the front page takes over: it looks up and down and
    a little to the sides, glides on when let go, and after a few quiet seconds the stroll goes on from there. */

@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8"><meta name="robots" content="noindex"><title>同步檢查</title><h1>同步檢查</h1><pre id="o">檢查中</pre>
+<script>const $ = i => ({ textContent: '', hidden: true }), OURS = [], Fam = { people: [], photos: [], best: {} };</script><script src="../sync.js"></script>
+<script>(async () => { const o = document.getElementById('o'), say = s => { o.textContent += '\n' + s; }; try {
+  const key = (location.hash.match(Sync.MARK) || [])[1]; if (!key) return say('網址裡沒有家人連結的鑰匙'); Sync.S = { key, n: 0, was: {} }; await Sync.unlock();
+  let n = 0, all = 0, more = true; while (more) { const r = await Sync.ask({ n }); n = r.n; all += r.items.length; more = r.more; } say('讀得到，目前有 ' + all + ' 筆');
+  const word = 'hello ' + Date.now(), r = await Sync.ask({ n, put: [{ k: 'check', t: Date.now(), d: await Sync.close('check', { word }) }] }), i = r.items.find(i => i.k === 'check'); say(i && (await Sync.open('check', i.d)).word === word ? '寫得進去，讀回來也一樣' : '寫入有問題');
+  Sync.door = 'wrong'; let shut = false; try { await Sync.ask({ n: 0 }); } catch (e) { shut = e.message === '403'; } say(shut ? '沒有鑰匙的人進不去' : '門沒關好'); say('完成');
+} catch (e) { say('失敗：' + e); } })();</script></html>

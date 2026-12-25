@@ -195,8 +195,10 @@ input[type=range]{width:100%;accent-color:var(--coral);height:34px}
   <div class="in">
     <div id="how"><figure><img id="how1" alt=""><figcaption>選一張全家福</figcaption></figure><i></i><figure><img id="how2" alt=""><figcaption>自動圈出每張臉</figcaption></figure><i></i><figure><img id="how3" alt=""><figcaption>你選是誰，就變成布偶</figcaption></figure></div>
     <label class="btn big">選一張全家福<input type="file" accept="image/*" id="group"></label>
-    <p class="note">只會找臉的位置，不會辨認是誰。照片都在這台手機裡處理，不會上傳。</p>
-    <p class="note" id="first" hidden>想放到主畫面玩，先加好再從那裡放照片，這裡的照片不會跟過去。<button id="firstHow">怎麼加</button></p>
+    <p class="note" id="keepNote">只會找臉的位置，不會辨認是誰。照片都在這台手機裡處理，不會上傳。</p>
+    <div class="note sync" id="syncOn" hidden><p><b id="syncT">全家同步中</b>　不管誰換照片、名字或衣服，大家都會看到。</p><button class="chip" id="syncShare">把連結傳給家人</button></div>
+    <div class="note sync" id="syncOff" hidden><p id="syncM">有家人專用連結嗎？接上就會跟全家看到一樣的照片。</p><button class="chip" id="syncPaste">貼上家人連結</button><input type="text" id="syncIn" hidden aria-label="家人專用連結" placeholder="貼在這裡" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <p class="note" id="first" hidden><span data-sync="加到主畫面後打開，照片會自己出現。沒有的話，在那裡把家人連結再貼一次。">想放到主畫面玩，先加好再從那裡放照片，這裡的照片不會跟過去。</span><button id="firstHow">怎麼加</button></p>
     <h3>疊的順序，最上面的人會站上月亮</h3>
     <ul id="people"></ul>
     <div class="rowb"><button class="btn" id="mix">全家隨機換裝</button></div>
@@ -222,6 +224,8 @@ input[type=range]{width:100%;accent-color:var(--coral);height:34px}
 #add li svg{width:1.3em;height:1.3em;vertical-align:-.28em;margin:0 .12em}
 [data-os=ios] .an,[data-os=other] .ip{display:none!important}
 #first{background:#dcecf8}
+.sync{background:#ffe9b8;display:flex;flex-wrap:wrap;align-items:center;gap:10px}.sync p{flex:1 1 200px}.sync .chip{background:var(--plum);color:var(--paper)}
+#syncIn{width:100%;border:3px solid #ead0ab;border-radius:16px;background:#fff;min-height:48px;padding:4px 12px;font-size:16px;-webkit-user-select:text;user-select:text}
 #first button{font-weight:800;text-decoration:underline;text-underline-offset:.3em;min-height:32px}
 </style>
 <div class="pop" id="add" hidden><div>
@@ -230,7 +234,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:34px}
   <ol>
     <li class="ip"><span>點瀏覽器的分享<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 6.500 12 3l4 3.500M7 10H5.500v10.500h13V10H17"/></svg>，找不到就先點「⋯」</span></li>
     <li class="ip"><span>選「加入主畫面」</span></li>
-    <li class="ip"><span>從主畫面打開，再放家人的照片。在瀏覽器裡放的照片不會跟過去</span></li>
+    <li class="ip"><span data-sync="從主畫面打開，照片會自己出現。沒有的話，到「換上家人的臉」貼上家人連結">從主畫面打開，再放家人的照片。在瀏覽器裡放的照片不會跟過去</span></li>
     <li class="an"><span>點瀏覽器右上角的「⋮」</span></li>
     <li class="an"><span>選「加到主畫面」或「安裝應用程式」</span></li>
   </ol>
@@ -244,6 +248,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:34px}
 <script src="world.js"></script>
 <script src="game.js"></script>
 <script src="ui.js"></script>
+<script src="sync.js"></script>
 <script src="web.js"></script>
 </body>
 </html>

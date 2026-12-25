@@ -5,11 +5,13 @@
   const UA = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
   const app = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
   /* LINE opens links in its own small browser, which forgets photos and has no full screen; this asks it for the phone's real one */
-  if (/\bLine\//.test(UA) && !/openExternalBrowser/.test(location.search)) { location.replace(location.pathname + '?openExternalBrowser=1'); return; }
-  const link = location.origin + location.pathname + '?openExternalBrowser=1';
+  if (/\bLine\//.test(UA) && !/openExternalBrowser/.test(location.search)) { location.replace(location.pathname + '?openExternalBrowser=1' + location.hash); return; }
+  const open = location.origin + location.pathname + '?openExternalBrowser=1';
 
-  $('share').onclick = async () => {
-    try { if (navigator.share) return await navigator.share({ title: '疊到月亮上', text: '跟' + babyName() + '一起疊到月亮上', url: link }); } catch (e) { if (e.name === 'AbortError') return; }
+  booted.then(() => Sync.start());
+  $('share').onclick = $('syncShare').onclick = async () => {
+    const link = Sync.on ? Sync.link() : open, text = '跟' + babyName() + '一起疊到月亮上' + (Sync.on ? '（家人專用，請不要轉傳）' : '');
+    try { if (navigator.share) return await navigator.share({ title: '疊到月亮上', text, url: link }); } catch (e) { if (e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(link); fail('網址複製好了，貼給家人就可以玩'); } catch (e) { fail(link); }
   };
 
