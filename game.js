@@ -101,9 +101,9 @@ function goHome() {
    a little to the sides, glides on when let go, and after a few quiet seconds the stroll goes on from there. */
 const look = { id: null, on: false, px: 0, py: 0, t: 0, y: 0, v: 0, turn: 0, rest: 0 };
 function homeView() {
-  const T = G.homeTop; if (wide()) return { h: 7.4, x: -7.4 * view.asp * .2, hi: T - .95, lo: 3.2 };
-  const f = clamp($('home').firstElementChild.getBoundingClientRect().bottom / innerHeight, .08, .3) + .02, h = clamp(5.35 / view.asp, 9, 12); /* the moon rises just under the title */
-  return { h, x: 0, hi: T + 2.28 - h * (.5 - f), lo: h * .5 - h * .245 + .2 };
+  const T = G.homeTop; if (wide()) return { h: 7.4, x: document.body.classList.contains('bare') ? 0 : -7.4 * view.asp * .2, hi: T - .95, lo: 3.2 };
+  const bare = document.body.classList.contains('bare'), f = bare ? .07 : clamp($('home').firstElementChild.getBoundingClientRect().bottom / innerHeight, .08, .3) + .02, h = clamp(5.35 / view.asp, 9, 12); /* the moon rises just under the title; without words the family gets the whole screen */
+  return { h, x: 0, hi: T + 2.28 - h * (.5 - f), lo: h * (bare ? .4 : .255) + .2 };
 }
 const stroll = x => x < 5 ? 0 : x < 13 ? smooth(5, 13, x) : x < 17 ? 1 : 1 - smooth(17, 25, x);
 function homeCam(dt) {

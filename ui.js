@@ -144,6 +144,7 @@ $('shotNo').onclick = () => { $('photo').hidden = true; };
 
 /* ---------- wiring ---------- */
 $('playBaby').onclick = () => { Snd.boot(); full(); startBaby(); };
+$('bare').onclick = () => { Snd.boot(); const on = document.body.classList.toggle('bare'); $('bare').setAttribute('aria-label', on ? '把字和按鈕叫回來' : '只看畫面，把字和按鈕收起來'); };
 $('playAdult').onclick = () => { Snd.boot(); startAdult(); };
 $('openFam').onclick = () => { Snd.boot(); loadFinder(); drawHow(); drawPeople(); drawPics(); ui('sheet'); $('fam').scrollTop = 0; };
 $('famDone').onclick = () => goHome();
