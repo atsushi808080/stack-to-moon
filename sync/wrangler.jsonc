@@ -1,0 +1,9 @@
+{
+  "name": "stack-to-moon-sync",
+  "main": "worker.js",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": true,
+  "d1_databases": [
+    { "binding": "DB", "database_name": "stack-to-moon-sync", "database_id": "3f0c2c1e-6d0a-4c57-9a55-2b1d8f7e4a10" }
+  ]
+}
