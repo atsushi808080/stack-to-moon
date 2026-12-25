@@ -8,25 +8,55 @@ for (const k of 'note land pop boo fall crash cheer giggle giggle2 sneeze kiss y
 const SONG = { day: 59.52, night: 59.077 };             /* whole bars, so each song comes round on the beat */
 const STEPS = [0, 2, 5, 7, 9, 12, 14, 17, 19, 21, 24];  /* landing notes climb from G through C D E G A, the notes both songs are built on */
 const pitch = i => Math.pow(2, STEPS[i % STEPS.length] / 12 - 1);
+/* iPhone and iPad. After another app, a call or a locked screen, their sound player can stay silent while it says
+   "running" (WebKit bugs 263627, 276016, 281566, 291892), and a page cannot tell. So there the player is put away when
+   the game is left, and the first touch after coming back gets a new one that carries on with the same song. */
+const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 const Snd = {
-  c: null, night: 0, raw: {}, buf: {}, said: {}, now: '', song: null,
+  c: null, night: 0, vol: .5, raw: {}, buf: {}, said: {}, now: '', song: null, stale: false, ran: false, born: 0, seen: null, late: [],
 
   /* fetch quietly once the game is up; decode on the first touch */
   bytes(k) { return this.raw[k] = this.raw[k] || fetch(FILES[k]).then(r => { if (!r.ok) throw new Error(k); return r.arrayBuffer(); }).catch(() => null); },
   async warm() { await Promise.all(Object.keys(FILES).filter(k => !SONG[k]).map(k => this.bytes(k))); await this.bytes('day'); await this.bytes('night'); },
   boot() {
-    if (this.c) return this.wake();
-    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* older browsers */ }
-    const c = this.c = new A(), lim = c.createDynamicsCompressor(), gain = (v, to) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; };
-    lim.threshold.value = -14; lim.ratio.value = 8; lim.attack.value = .003; lim.release.value = .2; lim.connect(c.destination);   /* never loud for small ears */
-    this.fx = gain(.85, lim); this.dk = gain(1, gain(.7, lim)); this.mus = gain(.5, this.dk);
-    this.wake(); for (const k in FILES) if (k !== 'night') this.decode(k);
+    if (this.c || !this.make()) return;
+    try { navigator.audioSession.addEventListener('statechange', () => { if (navigator.audioSession.state === 'interrupted') this.stale = true; }); } catch (e) { /* only on newer iPhones */ }
+    for (const k in FILES) if (k !== 'night') this.decode(k);
   },
-  /* phones pause sound after a call or a locked screen; the next touch brings it back */
-  wake() { if (this.c && this.c.state !== 'running' && !document.hidden) this.c.resume().catch(() => { }); },
-  sleep(off) { if (this.c) (off ? this.c.suspend() : this.c.resume()).catch(() => { }); },
+  make() {
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return false;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* older browsers */ }
+    let c; try { c = new A(); } catch (e) { return false; }
+    const lim = c.createDynamicsCompressor(), gain = (v, to) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; };
+    lim.threshold.value = -14; lim.ratio.value = 8; lim.attack.value = .003; lim.release.value = .2; lim.connect(c.destination);   /* never loud for small ears */
+    this.fx = gain(.85, lim); this.dk = gain(1, gain(.7, lim)); this.mus = gain(this.vol, this.dk);
+    this.c = c; this.born = performance.now(); this.stale = this.ran = false; this.seen = null;
+    c.onstatechange = () => { if (c !== this.c) return; if (c.state === 'running') this.up(); else if (c.state === 'interrupted') this.stale = true; };
+    this.go(); return true;
+  },
+  go() { const c = this.c; c.resume().then(() => { if (c === this.c && c.state === 'running') this.up(); }).catch(() => { }); },
+  /* playing again: a sound the finger asked for a moment ago is still welcome */
+  up() { this.ran = true; const n = performance.now(); for (const [t, ...a] of this.late.splice(0)) if (n - t < 450) this.play(...a); },
+  /* every lifted finger checks that the player is alive: phones only let a real touch start one */
+  wake() {
+    const c = this.c; if (!c || document.hidden) return;
+    const n = performance.now(), t = c.currentTime, [n0, t0] = this.seen = this.seen || [n, t]; let dead = this.ran || n - this.born > 1500;
+    if (c.state === 'running') { dead = n - n0 > 600 && (t - t0) * 1000 < (n - n0) * .5; if (n - n0 > 600) this.seen = [n, t]; }   /* its clock should keep up with ours */
+    if (this.stale || dead) this.renew(); else if (c.state !== 'running') this.go();
+  },
+  renew() {
+    const c = this.c, o = this.song, k = this.now, at = o ? Math.max(0, c.currentTime - o.t0) % SONG[k] : 0;
+    this.stale = true; if (c.state !== 'closed') c.close().catch(() => { });
+    if (!this.make()) return;   /* the next touch tries again */
+    this.song = null; this.now = ''; if (k && this.buf[k]) this.sing(k, at);
+    for (const f in FILES) if (!this.buf[f] && (f !== 'night' || this.asked)) this.decode(f);   /* anything that was cut off half way */
+  },
+  sleep(off) {
+    const c = this.c; if (!c) return; this.seen = null;
+    if (!APPLE) (off ? c.suspend() : c.resume()).catch(() => { });
+    else if (off && c.state !== 'closed') { this.stale = true; c.close().catch(() => { }); }
+  },
   async decode(k) {
     const a = await this.bytes(k); this.raw[k] = null; if (!a || this.buf[k]) return;
     try {
@@ -36,23 +66,25 @@ const Snd = {
   },
 
   tick() {
-    if (!this.c) return; if (this.night > .3 && !this.asked) { this.asked = true; this.decode('night'); }
+    if (!this.c || this.stale) return; if (this.night > .3 && !this.asked) { this.asked = true; this.decode('night'); }
     const k = this.buf.night && this.night > (this.now === 'night' ? .45 : .6) ? 'night' : 'day'; if (k !== this.now && this.buf[k]) this.sing(k);
   },
-  sing(k) {
+  sing(k, from = 0) {
     const c = this.c, t = c.currentTime, b = this.buf[k], old = this.song, s = c.createBufferSource(), g = c.createGain();
     if (old) { old.g.gain.setTargetAtTime(0, t, .5); old.s.stop(t + 3.5); }
     s.buffer = b; s.loop = true; s.loopStart = b.at; s.loopEnd = Math.min(b.duration, b.at + SONG[k]); g.gain.value = 0; g.gain.setTargetAtTime(1, t + (old ? .5 : 0), old ? .5 : .05);
-    s.connect(g); g.connect(this.mus); s.start(t + (old ? .5 : 0), b.at); this.song = { s, g }; this.now = k;
+    s.connect(g); g.connect(this.mus); s.start(t + (old ? .5 : 0), b.at + from); this.song = { s, g, t0: t + (old ? .5 : 0) - from }; this.now = k;
   },
-  volume(v, s = 1) { if (this.c) this.mus.gain.setTargetAtTime(v, this.c.currentTime, s / 3); },
+  volume(v, s = 1) { this.vol = v; if (this.c) this.mus.gain.setTargetAtTime(v, this.c.currentTime, s / 3); },
   /* the song steps back for a moment so a voice is easy to hear */
   duck(to, hold) { const t = this.c.currentTime, g = this.dk.gain; g.cancelScheduledValues(t); g.setTargetAtTime(to, t, .04); g.setTargetAtTime(1, t + hold, .3); },
 
   /* little hands tap fast: a sound never piles up on itself */
-  free(k, gap) { if (!this.c || this.c.state !== 'running') return false; const t = this.c.currentTime; if (t - (this.said[k] || -9) < gap) return false; this.said[k] = t; return true; },
+  free(k, gap) { if (!this.c) return false; const t = performance.now() / 1000; if (t - (this.said[k] || -9) < gap) return false; this.said[k] = t; return true; },
   play(k, v = 1, rate = 1, at = 0, skip = 0, cut = 0) {
-    const b = this.buf[k], c = this.c; if (!b || c.state !== 'running') return; const t = c.currentTime + at, s = c.createBufferSource(), g = c.createGain();
+    const b = this.buf[k], c = this.c; if (!b) return;
+    if (this.stale || c.state !== 'running') { this.late.push([performance.now(), k, v, rate, at, skip, cut]); if (this.late.length > 9) this.late.shift(); }
+    if (c.state !== 'running') return; const t = c.currentTime + at, s = c.createBufferSource(), g = c.createGain();
     s.buffer = b; s.playbackRate.value = rate; g.gain.value = v; s.connect(g); g.connect(this.fx); s.start(t, b.at + skip); if (cut) { g.gain.setTargetAtTime(0, t + cut, .2); s.stop(t + cut + 1.2); }
   },
   buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* not on this phone */ } },

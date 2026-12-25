@@ -361,4 +361,6 @@ function pace(raw) {
   before = slow; if (quality > 1.01) { quality = Math.max(1, quality - .35); size(); } else { World.sun.castShadow = false; settled = true; }
 }
 function run(on) { if (on && !running) { running = true; last = performance.now(); requestAnimationFrame(loop); } else if (!on) running = false; }
-document.addEventListener('visibilitychange', () => { Snd.sleep(document.hidden); run(!document.hidden); });
+/* another app, a locked screen or the back button: everything stops, and picks up again on the way back */
+function away(off) { Snd.sleep(off); run(!off); if (!off) stayLit(); }
+document.addEventListener('visibilitychange', () => away(document.hidden)); addEventListener('pageshow', e => { if (e.persisted) away(false); });

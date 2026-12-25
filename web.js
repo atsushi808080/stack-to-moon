@@ -32,5 +32,12 @@
   /* ask the browser to keep the family's photos when space runs low */
   $('famDone').addEventListener('click', () => { try { navigator.storage.persist().catch(() => { }); } catch (e) { /* not offered here */ } });
 
-  if ('serviceWorker' in navigator && location.protocol === 'https:') setTimeout(() => navigator.serviceWorker.register('sw.js').catch(() => { }), 6000);
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    /* a newer game has arrived on this phone: change over once the front page has been quiet for a moment, never in the middle of a game */
+    let calm = 0; const swap = () => { calm = document.body.dataset.ui === 'home' && $('add').hidden && $('photo').hidden && !document.hidden ? calm + 1 : 0; if (calm > 2) location.reload(); else setTimeout(swap, 700); };
+    if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', swap, { once: true });
+    let reg = null, asked = 0; const ask = () => { if (reg && Date.now() - asked > 36e5) { asked = Date.now(); reg.update().catch(() => { }); } };   /* browsers do not always look for a newer one themselves */
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) ask(); });
+    setTimeout(() => navigator.serviceWorker.register('sw.js').then(r => { reg = r; ask(); }).catch(() => { }), 6000);
+  }
 })();

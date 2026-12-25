@@ -25,7 +25,9 @@ async function load() {
 }
 
 /* ---------- which screen ---------- */
-function ui(n) { document.body.dataset.ui = n; if (n === 'play') { document.body.classList.toggle('adult', G.mode === 'adult'); $('toast').textContent = ''; G.dizzy = G.shown = G.shower = 0; if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { ui.wake = w; }).catch(() => { }); } else if (n !== 'end' && ui.wake) { ui.wake.release().catch(() => { }); ui.wake = null; } }
+/* the screen stays on while someone plays; phones forget this whenever the page is left */
+function stayLit() { if (navigator.wakeLock && ['play', 'end'].includes(document.body.dataset.ui)) navigator.wakeLock.request('screen').then(w => { ui.wake = w; }).catch(() => { }); }
+function ui(n) { document.body.dataset.ui = n; if (n === 'play') { document.body.classList.toggle('adult', G.mode === 'adult'); $('toast').textContent = ''; G.dizzy = G.shown = G.shower = 0; unask(); $('quit').setAttribute('aria-label', isBaby() ? '按住回首頁' : '回首頁'); stayLit(); } else if (n !== 'end' && ui.wake) { ui.wake.release().catch(() => { }); ui.wake = null; } }
 function pillIn(el, s) { el.textContent = ''; if (s) { const e = document.createElement('span'); e.textContent = s; el.append(e); } }
 let toastT = 0; function toast(s, ms = 900) { pillIn($('toast'), s); clearTimeout(toastT); toastT = setTimeout(() => pillIn($('toast'), ''), ms); }
 const BAL = '<svg viewBox="0 0 22 28" fill="currentColor" aria-hidden="true"><path d="M11 1c5 0 9 4 9 9.300 0 5-4 9.700-7.600 10.700l1.300 2.400H8.300L9.600 21C6 20 2 15.300 2 10.300 2 5 6 1 11 1z"/></svg>';
@@ -145,7 +147,13 @@ $('group').onchange = e => { const f = e.target.files[0]; e.target.value = ''; i
 $('addP').onclick = () => { const used = Fam.people.map(p => p.suit), names = ['外公', '外婆', '哥哥', '姊姊', '阿姨', '叔叔'].filter(n => !Fam.people.some(p => p.name === n)), name = names[0] || '家人'; Fam.people.push({ id: 'p' + Date.now(), name, kind: kindOf(name), suit: SUIT_IDS.find(s => !used.includes(s)) || pick(SUIT_IDS) }); save(); drawPeople(); };
 $('mix').onclick = () => { Snd.boot(); const s = shuffled(SUIT_IDS); Fam.people.forEach((p, i) => { p.suit = s[i % s.length]; }); Snd.giggle(1.1); save(); drawPeople(); };
 hold($('quit'), 800, goHome); hold($('again'), 900, startBaby); hold($('endHome'), 700, goHome);
-$('quit').addEventListener('click', () => { if (G.mode === 'adult') toast('按住才會離開', 1400); });
+/* The way home. While a baby plays, a tap unfolds the words "hold to go home" and only holding leaves, so small hands
+   cannot end the game by accident. A grown-up's game has a plain button. */
+let askT = 0; function unask() { clearTimeout(askT); $('quit').classList.remove('ask'); }
+$('quit').addEventListener('pointerdown', () => { if (isBaby()) { unask(); $('quit').classList.add('ask'); } });
+for (const n of ['pointerup', 'pointercancel']) $('quit').addEventListener(n, () => { clearTimeout(askT); askT = setTimeout(unask, 2600); });
+$('quit').addEventListener('click', () => { if (G.mode === 'adult') goHome(); });
+document.documentElement.classList.toggle('apple', APPLE);
 function full() { const d = document.documentElement; try { if (matchMedia('(pointer: coarse)').matches && d.requestFullscreen && !document.fullscreenElement) d.requestFullscreen({ navigationUI: 'hide' }).catch(() => { }); } catch (e) { /* not offered here */ } }
 
 (async () => {
