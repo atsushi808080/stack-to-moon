@@ -1,0 +1,9 @@
+/* Cloudflare reads this file. The game itself lives on GitHub Pages; Cloudflare only runs the small service in sync/. */
+{
+  "name": "stack-to-moon",
+  "main": "sync/worker.js",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": true,
+  "durable_objects": { "bindings": [{ "name": "FAMILY", "class_name": "Family" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Family"] }]
+}

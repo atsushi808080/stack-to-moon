@@ -1,9 +1,0 @@
-{
-  "name": "stack-to-moon-sync",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Keeps one family's pictures in the game 疊到月亮上 in step between their phones. Everything it stores is locked before it arrives.",
-  "scripts": { "deploy": "wrangler deploy" },
-  "devDependencies": { "wrangler": "^4.0.0" },
-  "cloudflare": { "label": "疊到月亮上：全家照片同步", "bindings": { "DB": { "description": "存放加密過的照片。用預設值就好。" } } }
-}
