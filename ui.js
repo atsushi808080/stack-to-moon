@@ -17,12 +17,13 @@ function save() {
     $('nosave').hidden = ok;
   }, 200);
 }
-/* The family is always the same five people. Someone added in an earlier version stays only while there is a photo of them to lose. */
-const FIVE = Fam.people.slice(), isFive = p => FIVE.some(q => q.id === p.id);
+/* The family is always the same seven people. Someone added in an earlier version stays only while there is a photo of them to lose. */
+const OURS = Fam.people.slice(), isOurs = p => OURS.some(q => q.id === p.id);
 async function load() {
   await Store.open(); const d = await Store.get('family'); if (!d || !d.people || !d.people.length) return;
   for (const p of d.people) if (p.url) try { p.art = await fromURL(p.url); } catch (e) { p.url = p.src = null; }
-  const all = d.people.filter(p => isFive(p) || p.url); FIVE.forEach((q, i) => { if (!all.some(p => p.id === q.id)) all.splice(i, 0, q); });
+  for (const q of OURS) if (!d.people.some(p => p.id === q.id)) { const same = d.people.find(p => !isOurs(p) && p.name === q.name); if (same) Object.assign(same, { id: q.id, kind: q.kind }); }   /* an aunt added by hand is the aunt */
+  const all = d.people.filter(p => isOurs(p) || p.url); OURS.forEach((q, i) => { if (!all.some(p => p.id === q.id)) all.splice(i, 0, q); });
   if ((d.v || 1) < 2) for (const p of all) p.name = { 爺爺: '阿公', 奶奶: '阿嬤' }[p.name] || p.name;   /* what this family calls them; names typed later are left alone */
   Fam.people = all.map(p => Object.assign(p, { suit: SUITS[p.suit] ? p.suit : 'bear' })); Fam.photos = []; for (const q of d.photos || []) try { q.art = await fromURL(q.url); Fam.photos.push(q); } catch (e) { /* skip a damaged picture */ }
   Fam.best = Object.fromEntries(Object.entries(d.best || {}).filter(([id]) => Fam.people.some(p => p.id === id)));
@@ -71,7 +72,7 @@ function drawPeople() {
     const c = el('div', 'chips'); c.append(filePick(p.src ? '換照片' : '放照片', p.src ? 'chip' : 'chip main', 'file-' + p.id, f => onePhoto(p, f)));
     const dress = el('button', 'chip', s.name + '裝'); dress.setAttribute('aria-label', '換動物裝，現在是' + s.name); dress.onclick = () => { p.suit = SUIT_IDS[(SUIT_IDS.indexOf(p.suit) + 1) % SUIT_IDS.length]; Snd.boot(); speak(p); save(); drawPeople(); }; c.append(dress);
     if (i) { const up = el('button', 'chip', '往上'); up.onclick = () => { Fam.people.splice(i, 1); Fam.people.splice(i - 1, 0, p); save(); drawPeople(); }; c.append(up); }
-    if (!isFive(p)) { const x = el('button', 'chip', '移除'); x.onclick = () => { Fam.people.splice(i, 1); delete Fam.best[p.id]; save(); drawPeople(); }; c.append(x); }
+    if (!isOurs(p)) { const x = el('button', 'chip', '移除'); x.onclick = () => { Fam.people.splice(i, 1); delete Fam.best[p.id]; save(); drawPeople(); }; c.append(x); }
     box.append(nm, c); li.append(av, box); u.append(li);
   });
 }

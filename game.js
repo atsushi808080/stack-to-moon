@@ -59,12 +59,13 @@ const FX = {
 const Fam = {
   people: [
     { id: 'p1', name: '寶寶', kind: 'baby', suit: 'chick' }, { id: 'p2', name: '媽媽', kind: 'mom', suit: 'bunny' }, { id: 'p3', name: '爸爸', kind: 'dad', suit: 'bear' },
-    { id: 'p4', name: '阿嬤', kind: 'gma', suit: 'sheep' }, { id: 'p5', name: '阿公', kind: 'gpa', suit: 'elephant' }
+    { id: 'p4', name: '阿嬤', kind: 'gma', suit: 'sheep' }, { id: 'p5', name: '阿公', kind: 'gpa', suit: 'elephant' },
+    { id: 'p6', name: '阿姨', kind: 'aunt', suit: 'frog' }, { id: 'p7', name: '舅舅', kind: 'uncle', suit: 'dino' }
   ],
   photos: [], best: {}, saved: true
 };
-const PITCH = { baby: 1.32, mom: 1.12, dad: .86, gma: 1.02, gpa: .76, any: 1 };
-const kindOf = n => /寶|baby/i.test(n) ? 'baby' : /公|爺/.test(n) ? 'gpa' : /婆|奶|嬤|阿祖/.test(n) ? 'gma' : /爸|叔|舅|伯|丈/.test(n) ? 'dad' : /媽|姨|姑|嬸/.test(n) ? 'mom' : 'any';
+const PITCH = { baby: 1.32, mom: 1.12, dad: .86, gma: 1.02, gpa: .76, aunt: 1.2, uncle: .93, any: 1 };
+const kindOf = n => /寶|baby/i.test(n) ? 'baby' : /公|爺/.test(n) ? 'gpa' : /婆|奶|嬤|阿祖/.test(n) ? 'gma' : /爸/.test(n) ? 'dad' : /媽/.test(n) ? 'mom' : /叔|舅|伯|丈/.test(n) ? 'uncle' : /姨|姑|嬸/.test(n) ? 'aunt' : 'any';
 const speak = (p, at) => Snd.voice(p.suit, PITCH[p.kind] || 1, at);
 
 const G = { mode: 'home', st: 'home', t: 0, stT: 0, tower: [], queue: [], cur: null, bodies: [], lives: 3, combo: 0, topY: BASE, taps: 0, sway: .035, best: 0 };
@@ -170,13 +171,13 @@ function drift() {
 }
 function toBed() {
   const y = World.T + 5.2; G.bedY = y; const b = World.bedG; b.visible = true; b.position.set(0, y, 0); World.makeQuilt(shuffled(Fam.photos).map(p => p.art)); World.quilt.position.y = -3.4;
-  const slots = [[0, .5, 0, 0], [-1.42, .4, -.02, -.07], [1.42, .4, -.02, .07], [-.8, 1.68, -1.05, -.05], [.8, 1.68, -1.05, .05], [-2.24, 1.5, -1.1, -.1], [2.24, 1.5, -1.1, .1]];
+  const slots = [[0, .5, 0, 0], [-1.42, .4, -.02, -.07], [1.42, .4, -.02, .07], [-.8, 1.68, -1.05, -.05], [.8, 1.68, -1.05, .05], [-2.02, 1.62, -1.35, -.1], [2.02, 1.62, -1.35, .1]];
   const all = G.bodies.map(b => b.p); G.bodies = []; for (const p of all) if (!p.doll) scene.remove(p.g);
   const dolls = Fam.people.map(f => all.find(p => p.person === f)).filter(Boolean); G.bedP = dolls;
   dolls.forEach((p, i) => { const s = slots[i % 7]; p.from = p.g.position.clone(); p.q0 = p.g.quaternion.clone(); p.to = new V3(s[0], y + s[1], s[2]); p.tilt = s[3]; p.go = .1 + i * .16; p.in = false; p.toy.busy = false; p.toy.look = 0; p.toy.pose = 'out'; p.toy.mood = 'happy'; p.toy.a = null; });
   G.left = []; G.moonFrom = World.moon.position.clone(); set('flop');
 }
-const bedH = () => clamp(5.15 / view.asp, 8.2, 11.6);
+const bedH = () => G.bedP.length > 5 ? clamp(5.75 / view.asp, 8.6, 12.5) : clamp(5.15 / view.asp, 8.2, 11.6);
 
 /* ---------- grown-up mode ---------- */
 function startAdult() {
@@ -339,7 +340,7 @@ function poster() {
   World.place(y + 2.3); World.setMoon(0, y + 1.12, -1.1, 1.3); World.moonSleep(false); view.asp = W / H; view.h = (y + 2.5) / .8; view.y = view.h * .5 - view.h * .075; view.x = 0; view.light = .3; view.bump = 0; World.update(.001, 3, view);
   Object.assign(World.sun.shadow.camera, { top: 16, bottom: -16, far: 60 }); World.sun.shadow.camera.updateProjectionMatrix(); World.sun.position.set(-6, view.y + 18, 18); cam.aspect = W / H; cam.updateProjectionMatrix(); aim(); const shot = shoot(scene, cam, W, H), c = mk(W, H), g = c.getContext('2d'); g.drawImage(shot, 0, 0);
   const F = 'GoRound,"PingFang TC","Noto Sans TC",sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.font = '900 118px ' + F; g.lineWidth = 30; g.strokeStyle = '#4b2d4d'; const word = [...'疊到月亮上'], put = f => word.forEach((ch, i) => { g.save(); g.translate(W / 2 + (i - 2) * 121, 162 + [5, -4, 5, -6, 2][i]); g.rotate([-6, 4, -3, 5, -4][i] * Math.PI / 180); f(ch, i); g.restore(); }); put(ch => g.strokeText(ch, 0, 40)); put((ch, i) => { g.fillStyle = i === 2 || i === 3 ? '#ffe07a' : '#fff4e0'; g.fillText(ch, 0, 40); });
-  const d = new Date(), names = Fam.people.map(p => p.name).join('、'); g.font = '800 38px ' + F; g.lineWidth = 12; g.strokeStyle = 'rgba(58,98,48,.75)'; const foot = names + '　' + d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate(); g.strokeText(foot, W / 2, H - 52); g.fillStyle = '#fffaf0'; g.fillText(foot, W / 2, H - 52);
+  const d = new Date(), names = Fam.people.map(p => p.name).join('、'); let fs = 38; g.font = '800 38px ' + F; g.lineWidth = 12; g.strokeStyle = 'rgba(58,98,48,.75)'; const foot = names + '　' + d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate(); while (g.measureText(foot).width > W - 90 && fs > 20) g.font = '800 ' + (fs -= 2) + 'px ' + F; g.strokeText(foot, W / 2, H - 52); g.fillStyle = '#fffaf0'; g.fillText(foot, W / 2, H - 52);
   mine.forEach(p => scene.remove(p.g)); on.forEach(([p, v]) => { p.g.visible = v; }); World.place(old.T, old.top); World.setMoon(old.m.x, old.m.y, old.m.z, old.r); World.moonFace.material = old.face; World.bedG.visible = old.bed; lift.g.visible = old.lift; spare.g.visible = old.sp; FX.pts.visible = old.fx; Object.assign(view, old.v); view.light = old.light; G.mode = keep; Object.assign(World.sun.shadow.camera, { top: 8, bottom: -8, far: 34 }); World.sun.shadow.camera.updateProjectionMatrix(); return c;
 }
 function draw() { if (jobs.length) { while (jobs.length) { try { jobs.shift()(); } catch (e) { console.error(e); } } size(); World.update(0, G.t, view); } aim(); renderer.render(scene, cam); }

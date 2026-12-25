@@ -18,6 +18,8 @@ const TOON = {
   dad: { skin: '#f4bd92', lit: '#ffdfc0', hair: '#3a2a35' },
   gma: { skin: '#f8c9a8', lit: '#ffe6d1', hair: '#d3c9dc' },
   gpa: { skin: '#f0b98f', lit: '#ffdabb', hair: '#f4f0f6' },
+  aunt: { skin: '#ffd0b2', lit: '#ffebdb', hair: '#a4573d' },
+  uncle: { skin: '#efb689', lit: '#ffdab8', hair: '#4a3026' },
   any: { skin: '#fbc8a1', lit: '#ffe5cf', hair: '#55373a' }
 };
 const INK = '#43283f';
@@ -48,6 +50,13 @@ function toonFace(kind, ex) {
   } else if (kind === 'dad') {
     g.beginPath(); g.moveTo(-.05, .3); g.lineTo(-.05, -.05); g.lineTo(1.05, -.05); g.lineTo(1.05, .3);
     g.lineTo(.93, .2); g.lineTo(.84, .27); g.lineTo(.74, .15); g.lineTo(.62, .235); g.lineTo(.52, .13); g.lineTo(.4, .225); g.lineTo(.3, .14); g.lineTo(.18, .26); g.lineTo(.08, .19); g.fill();
+  } else if (kind === 'aunt') { /* a straight fringe and a yellow clip */
+    g.beginPath(); g.moveTo(-.05, .66); g.lineTo(-.05, -.05); g.lineTo(1.05, -.05); g.lineTo(1.05, .66); g.bezierCurveTo(.97, .54, .95, .4, .9, .25); g.quadraticCurveTo(.5, .31, .1, .25); g.bezierCurveTo(.05, .4, .03, .54, -.05, .66); g.fill();
+    for (const [x, d] of [[.3, -.02], [.44, -.008], [.58, .008], [.72, .02]]) line(.009, 'rgba(70,25,20,.22)', () => { g.moveTo(x, .1); g.lineTo(x + d, .268); });
+    line(.042, '#ffc93c', () => { g.moveTo(.755, .125); g.lineTo(.87, .185); });
+  } else if (kind === 'uncle') { /* parted on one side and swept over */
+    g.beginPath(); g.moveTo(-.05, .44); g.lineTo(-.05, -.05); g.lineTo(1.05, -.05); g.lineTo(1.05, .42); g.bezierCurveTo(.98, .3, .95, .24, .885, .16); g.bezierCurveTo(.74, .335, .42, .3, .275, .085); g.bezierCurveTo(.22, .19, .08, .22, -.05, .44); g.fill();
+    line(.01, 'rgba(255,255,255,.16)', () => { g.moveTo(.36, .1); g.bezierCurveTo(.48, .22, .66, .24, .8, .15); });
   } else if (kind === 'gma') {
     for (const [x, y, r] of [[.02, .3, .1], [.1, .17, .12], [.25, .1, .13], [.42, .075, .125], [.58, .075, .125], [.75, .1, .13], [.9, .17, .12], [.98, .3, .1]]) blob(x, y, r, r, k.hair);
     for (const [x, y] of [[.25, .1], [.5, .06], [.75, .1]]) line(.012, 'rgba(120,95,140,.3)', () => { g.arc(x, y, .065, .3, 2.6); });
@@ -55,7 +64,7 @@ function toonFace(kind, ex) {
     g.beginPath(); g.moveTo(-.05, .36); g.lineTo(-.05, -.05); g.lineTo(1.05, -.05); g.lineTo(1.05, .36); g.bezierCurveTo(.9, .12, .7, .2, .5, .19); g.bezierCurveTo(.3, .2, .1, .12, -.05, .36); g.fill();
   }
   /* brows */
-  const br = kind === 'gpa' ? [.034, '#dcd4e2', .355] : kind === 'dad' ? [.03, k.hair, .36] : kind === 'gma' ? [.016, '#a795ae', .345] : [.017, k.hair, .36];
+  const br = kind === 'gpa' ? [.034, '#dcd4e2', .355] : kind === 'dad' ? [.03, k.hair, .36] : kind === 'uncle' ? [.027, k.hair, .37] : kind === 'gma' ? [.016, '#a795ae', .345] : [.017, k.hair, .36];
   const by = br[2] - (ex === 'happy' ? .025 : 0);
   if (kind !== 'baby' || ex === 'happy') for (const s of [-1, 1]) line(br[0], br[1], () => { g.moveTo(.5 + s * .1, by + .008); g.quadraticCurveTo(.5 + s * .17, by - .036, .5 + s * .245, by + .018); });
   /* eyes */
@@ -65,7 +74,7 @@ function toonFace(kind, ex) {
     if (ex === 'open') {
       blob(x, ey, .05 * big, .068 * big, INK);
       blob(x - .015, ey - .027, .019 * big, .022 * big, '#fff'); blob(x + .017, ey + .025, .009, .01, 'rgba(255,255,255,.8)');
-      if (kind === 'mom' || kind === 'gma') line(.014, INK, () => { g.moveTo(x + s * .042, ey - .04); g.lineTo(x + s * .078, ey - .066); g.moveTo(x + s * .05, ey - .015); g.lineTo(x + s * .09, ey - .025); });
+      if (kind === 'mom' || kind === 'gma' || kind === 'aunt') line(.014, INK, () => { g.moveTo(x + s * .042, ey - .04); g.lineTo(x + s * .078, ey - .066); g.moveTo(x + s * .05, ey - .015); g.lineTo(x + s * .09, ey - .025); });
     } else if (ex === 'happy') line(.026, INK, () => { g.moveTo(x - .058, ey + .02); g.quadraticCurveTo(x, ey - .075, x + .058, ey + .02); });
     else line(.024, INK, () => { g.moveTo(x - .058, ey - .004); g.quadraticCurveTo(x, ey + .055, x + .058, ey - .004); });
   }
