@@ -59,7 +59,7 @@ const FX = {
 const Fam = {
   people: [
     { id: 'p1', name: '寶寶', kind: 'baby', suit: 'chick' }, { id: 'p2', name: '媽媽', kind: 'mom', suit: 'bunny' }, { id: 'p3', name: '爸爸', kind: 'dad', suit: 'bear' },
-    { id: 'p4', name: '奶奶', kind: 'gma', suit: 'sheep' }, { id: 'p5', name: '爺爺', kind: 'gpa', suit: 'elephant' }
+    { id: 'p4', name: '阿嬤', kind: 'gma', suit: 'sheep' }, { id: 'p5', name: '阿公', kind: 'gpa', suit: 'elephant' }
   ],
   photos: [], best: {}, saved: true
 };

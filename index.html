@@ -156,9 +156,10 @@ label:focus-within{outline:4px solid #58b9e6;outline-offset:3px}
 .ava{width:104px;height:104px;border-radius:24px;overflow:hidden;display:block;background:var(--c)}
 .ava img{width:100%;height:100%;display:block;object-fit:cover}
 #people input[type=text]{width:100%;border:0;border-bottom:3px solid rgba(75,45,77,.2);background:none;font-size:21px;font-weight:900;padding:2px 2px 3px;border-radius:0;-webkit-user-select:text;user-select:text}
-.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
 .chip{position:relative;min-height:44px;padding:4px 14px;border-radius:15px;background:var(--paper);font-weight:800;font-size:15px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .chip.main{background:var(--plum);color:var(--paper)}
+.chips .chip{padding-inline:10px}
 .rowb{display:flex;flex-wrap:wrap;gap:10px}
 #pics{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
 #pics>*{position:relative;aspect-ratio:1.24;border-radius:20px;overflow:hidden}
@@ -192,7 +193,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:34px}
     <p class="note" id="first" hidden>想放到主畫面玩，先加好再從那裡放照片，這裡的照片不會跟過去。<button id="firstHow">怎麼加</button></p>
     <h3>疊的順序，最上面的人會站上月亮</h3>
     <ul id="people"></ul>
-    <div class="rowb"><button class="btn" id="addP">加一位家人</button><button class="btn" id="mix">全家隨機換裝</button></div>
+    <div class="rowb"><button class="btn" id="mix">全家隨機換裝</button></div>
     <h3>生活照變成圖畫積木</h3><p style="margin-top:-10px">整張照片會畫在積木上，不用選人。</p>
     <div id="pics"></div>
     <p id="nosave" hidden>這個瀏覽器不讓網頁記住照片，關掉後要重新放一次。</p>

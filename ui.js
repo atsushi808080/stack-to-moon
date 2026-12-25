@@ -13,15 +13,19 @@ const fromURL = u => new Promise((ok, no) => { const i = new Image(); i.onload =
 let saveT = 0;
 function save() {
   clearTimeout(saveT); saveT = setTimeout(async () => {
-    const ok = await Store.set('family', { v: 1, people: Fam.people.map(p => ({ id: p.id, name: p.name, kind: p.kind, suit: p.suit, src: p.src, crop: p.crop, url: p.url, stamp: p.stamp })), photos: Fam.photos.map(p => ({ id: p.id, url: p.url })), best: Fam.best });
+    const ok = await Store.set('family', { v: 2, people: Fam.people.map(p => ({ id: p.id, name: p.name, kind: p.kind, suit: p.suit, src: p.src, crop: p.crop, url: p.url, stamp: p.stamp })), photos: Fam.photos.map(p => ({ id: p.id, url: p.url })), best: Fam.best });
     $('nosave').hidden = ok;
   }, 200);
 }
+/* The family is always the same five people. Someone added in an earlier version stays only while there is a photo of them to lose. */
+const FIVE = Fam.people.slice(), isFive = p => FIVE.some(q => q.id === p.id);
 async function load() {
   await Store.open(); const d = await Store.get('family'); if (!d || !d.people || !d.people.length) return;
   for (const p of d.people) if (p.url) try { p.art = await fromURL(p.url); } catch (e) { p.url = p.src = null; }
-  Fam.people = d.people.map(p => Object.assign(p, { suit: SUITS[p.suit] ? p.suit : 'bear' })); Fam.photos = []; for (const q of d.photos || []) try { q.art = await fromURL(q.url); Fam.photos.push(q); } catch (e) { /* skip a damaged picture */ }
-  Fam.best = d.best || {};
+  const all = d.people.filter(p => isFive(p) || p.url); FIVE.forEach((q, i) => { if (!all.some(p => p.id === q.id)) all.splice(i, 0, q); });
+  if ((d.v || 1) < 2) for (const p of all) p.name = { 爺爺: '阿公', 奶奶: '阿嬤' }[p.name] || p.name;   /* what this family calls them; names typed later are left alone */
+  Fam.people = all.map(p => Object.assign(p, { suit: SUITS[p.suit] ? p.suit : 'bear' })); Fam.photos = []; for (const q of d.photos || []) try { q.art = await fromURL(q.url); Fam.photos.push(q); } catch (e) { /* skip a damaged picture */ }
+  Fam.best = Object.fromEntries(Object.entries(d.best || {}).filter(([id]) => Fam.people.some(p => p.id === id)));
 }
 
 /* ---------- which screen ---------- */
@@ -67,10 +71,9 @@ function drawPeople() {
     const c = el('div', 'chips'); c.append(filePick(p.src ? '換照片' : '放照片', p.src ? 'chip' : 'chip main', 'file-' + p.id, f => onePhoto(p, f)));
     const dress = el('button', 'chip', s.name + '裝'); dress.setAttribute('aria-label', '換動物裝，現在是' + s.name); dress.onclick = () => { p.suit = SUIT_IDS[(SUIT_IDS.indexOf(p.suit) + 1) % SUIT_IDS.length]; Snd.boot(); speak(p); save(); drawPeople(); }; c.append(dress);
     if (i) { const up = el('button', 'chip', '往上'); up.onclick = () => { Fam.people.splice(i, 1); Fam.people.splice(i - 1, 0, p); save(); drawPeople(); }; c.append(up); }
-    if (Fam.people.length > 1) { const x = el('button', 'chip', '移除'); x.onclick = () => { Fam.people.splice(i, 1); delete Fam.best[p.id]; save(); drawPeople(); }; c.append(x); }
+    if (!isFive(p)) { const x = el('button', 'chip', '移除'); x.onclick = () => { Fam.people.splice(i, 1); delete Fam.best[p.id]; save(); drawPeople(); }; c.append(x); }
     box.append(nm, c); li.append(av, box); u.append(li);
   });
-  $('addP').hidden = Fam.people.length >= 7;
 }
 /* the three small pictures that explain what happens to a photo */
 function drawHow() {
@@ -144,7 +147,6 @@ $('famDone').onclick = () => goHome();
 $('retry').onclick = () => startAdult(); $('resHome').onclick = () => goHome();
 $('seePoster').onclick = $('famPoster').onclick = showPoster;
 $('group').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) groupPhoto(f); };
-$('addP').onclick = () => { const used = Fam.people.map(p => p.suit), names = ['外公', '外婆', '哥哥', '姊姊', '阿姨', '叔叔'].filter(n => !Fam.people.some(p => p.name === n)), name = names[0] || '家人'; Fam.people.push({ id: 'p' + Date.now(), name, kind: kindOf(name), suit: SUIT_IDS.find(s => !used.includes(s)) || pick(SUIT_IDS) }); save(); drawPeople(); };
 $('mix').onclick = () => { Snd.boot(); const s = shuffled(SUIT_IDS); Fam.people.forEach((p, i) => { p.suit = s[i % s.length]; }); Snd.giggle(1.1); save(); drawPeople(); };
 hold($('quit'), 800, goHome); hold($('again'), 900, startBaby); hold($('endHome'), 700, goHome);
 /* The way home. While a baby plays, a tap unfolds the words "hold to go home" and only holding leaves, so small hands
